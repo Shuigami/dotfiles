@@ -1,0 +1,69 @@
+
+/* ===== GDM theme (scripts/gdm) ===== */
+#lockDialogGroup {
+  background-color: @bg@;
+  background-image: url("resource:///org/gnome/shell/theme/gdm-wallpaper.jpg");
+  background-size: cover;
+}
+
+#panel.login-screen, #panel.unlock-screen { background-color: transparent; }
+#panel.login-screen, .login-dialog { font-family: "Rubik"; }
+#panel.login-screen .panel-button { color: @fg@; }
+
+.login-dialog, .login-dialog .login-dialog-username { color: @text@; }
+
+.login-dialog-user-list-view .login-dialog-user-list .login-dialog-user-list-item {
+  color: @fg@;
+  background-color: rgba(@bg-rgb@, 0.75);
+  border: 2px solid rgba(@fg-rgb@, 0.15);
+  border-radius: 10px;
+}
+.login-dialog-user-list-view .login-dialog-user-list .login-dialog-user-list-item:hover,
+.login-dialog-user-list-view .login-dialog-user-list .login-dialog-user-list-item:focus,
+.login-dialog-user-list-view .login-dialog-user-list .login-dialog-user-list-item:selected {
+  color: @text@;
+  background-color: rgba(@bg-rgb@, 0.9);
+  border: 2px solid @accent@;
+  box-shadow: none !important;
+}
+
+.login-dialog .login-dialog-prompt-entry,
+.login-dialog .login-dialog-prompt-entry:hover,
+.login-dialog .login-dialog-prompt-entry:focus {
+  color: @text@;
+  background-color: rgba(@bg-rgb@, 0.8);
+  border: 2px solid rgba(@fg-rgb@, 0.3);
+  border-radius: 10px;
+  box-shadow: none !important;
+  caret-color: @accent@;
+}
+.login-dialog .login-dialog-prompt-entry:focus { border-color: @accent@; }
+
+.login-dialog-button.cancel-button,
+.login-dialog-button.a11y-button,
+.login-dialog-button.switch-user-button,
+.login-dialog-button.login-dialog-auth-menu-button,
+.login-dialog-button.login-dialog-session-list-button {
+  color: @fg@;
+  background-color: rgba(@bg-rgb@, 0.8);
+}
+.login-dialog-button.cancel-button:hover, .login-dialog-button.cancel-button:focus,
+.login-dialog-button.a11y-button:hover, .login-dialog-button.a11y-button:focus,
+.login-dialog-button.switch-user-button:hover, .login-dialog-button.switch-user-button:focus,
+.login-dialog-button.login-dialog-auth-menu-button:hover, .login-dialog-button.login-dialog-auth-menu-button:focus,
+.login-dialog-button.login-dialog-session-list-button:hover, .login-dialog-button.login-dialog-session-list-button:focus {
+  color: @accent@;
+  background-color: @bg@;
+  box-shadow: none !important;
+}
+
+/* GNOME forces a transparent background on this one: color the arrow instead */
+.login-dialog-button.next-button,
+.login-dialog-button.next-button:focus,
+.login-dialog-button.next-button:hover {
+  color: @accent@;
+  box-shadow: none !important;
+}
+
+.login-dialog .login-dialog-message-warning, .login-dialog .caps-lock-warning-label { color: @yellow@; }
+.login-dialog-not-listed-label { color: @fg@; }
