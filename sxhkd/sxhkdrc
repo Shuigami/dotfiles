@@ -52,7 +52,11 @@ super + Escape
 super + alt + e
 	~/.config/rofi/powermenu/powermenu.sh
 
-# screenshot
+# screenshot: select an area, it goes straight to the clipboard
+super + shift + s
+	flameshot gui --clipboard --accept-on-select
+
+# screenshot with the annotation tools
 super + shift + p
 	flameshot gui
 
@@ -218,3 +222,11 @@ super + t
 # Powermenu toggle
 super + shift + e
 	quickshell ipc call panels toggle powermenu
+
+# Quick settings toggle
+super + a
+	quickshell ipc call panels toggle quick-settings
+
+# Calendar toggle
+super + n
+	quickshell ipc call panels toggle calendar
