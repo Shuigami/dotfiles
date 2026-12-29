@@ -1,6 +1,7 @@
 opacity-clear: #7f
 opacity-normal: #f6
 fg: #92a8b6
+accent: #a9c7e8
 text: #d0d0d0
 bg: #23282a
 desactive: #52616e

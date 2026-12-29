@@ -1,0 +1,12 @@
+opacity-clear: #7f
+opacity-normal: #f6
+fg: #78777e
+accent: #00d2be
+text: #d0d0d0
+bg: #2f313e
+desactive: #4a4b5b
+hover: #636567
+red: #ff5e5e
+red-bg: #662525
+green: #4bcc7c
+yellow: #e6e682
