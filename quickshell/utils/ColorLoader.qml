@@ -12,7 +12,14 @@ Singleton {
 
     function getColor(name) {
         var _ = colors;
-        return (colors && colors[name]) ? colors[name] : "transparent";
+        if (colors && colors[name]) return colors[name];
+        // Themes without an accent stay monochrome
+        if (name === "accent" && colors && colors.fg) return colors.fg;
+        return "transparent";
+    }
+
+    function alpha(name, opacity) {
+        return Qt.alpha(getColor(name), opacity);
     }
 
     function reloadColors() {

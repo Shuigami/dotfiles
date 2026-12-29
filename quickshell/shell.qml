@@ -1,27 +1,27 @@
+//@ pragma IconTheme Papirus-Dark
+
 import QtQuick
 import Quickshell
-import QtQuick.Controls
+import Quickshell.Io
 
 import "bar"
 import "dmenu"
 import "theme-switcher"
 import "powermenu"
+import "utils"
 
 ShellRoot {
-    id: root
-
-    signal tick()
-
     Bar {}
     Dmenu {}
     Powermenu {}
     Switcher {}
 
-    Timer {
-        interval: 250
-        running: true
-        repeat: true
-        onTriggered: root.tick()
+    // quickshell ipc call panels toggle dmenu
+    IpcHandler {
+        target: "panels"
+
+        function toggle(name: string): void {
+            Panels.toggle(name);
+        }
     }
 }
-

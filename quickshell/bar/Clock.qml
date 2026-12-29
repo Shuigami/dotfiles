@@ -1,41 +1,38 @@
 import QtQuick
-import Quickshell.Io
+import Quickshell
 
 import "../utils/"
 
-Rectangle {
-    implicitHeight: parent.height
-    implicitWidth: 30
-    anchors.horizontalCenter: parent.horizontalCenter
+Row {
+    anchors.centerIn: parent
+    anchors.verticalCenterOffset: 2
+    spacing: 10
 
-    color: "transparent"
+    SystemClock {
+        id: clock
+        precision: SystemClock.Minutes
+    }
 
     Text {
-        id: clock
-        anchors.centerIn: parent
-        anchors.verticalCenterOffset: 2
-
+        text: Qt.formatDateTime(clock.date, "HH:mm")
+        color: ColorLoader.getColor("fg")
         font.pixelSize: 16
         font.family: "Rubik"
         font.weight: Font.Medium
+    }
 
-        color: ColorLoader.getColor("fg")
+    Rectangle {
+        anchors.verticalCenter: parent.verticalCenter
+        width: 4
+        height: 4
+        radius: 2
+        color: ColorLoader.getColor("accent")
+    }
 
-        Process {
-            id: dateProc
-            command: ["date", "+%H:%M"]
-            running: true
-
-            stdout: StdioCollector {
-                onStreamFinished: clock.text = this.text.trim()
-            }
-        }
-
-        Timer {
-            interval: 1000
-            running: true
-            repeat: true
-            onTriggered: dateProc.running = true
-        }
+    Text {
+        text: Qt.formatDateTime(clock.date, "ddd d MMM")
+        color: ColorLoader.alpha("fg", 0.7)
+        font.pixelSize: 16
+        font.family: "Rubik"
     }
 }

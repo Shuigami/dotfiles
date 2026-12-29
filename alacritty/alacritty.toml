@@ -32,5 +32,5 @@ y = 15
 [general]
 live_config_reload = true
 import = [
-  "~/.config/themes/space/alacritty.toml"
+  "~/.config/themes/dune/alacritty.toml"
 ]

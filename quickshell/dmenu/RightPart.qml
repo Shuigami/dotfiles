@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Controls
 
 import "../utils"
+import "ranking.js" as Ranking
 
 Rectangle {
     anchors {
@@ -12,10 +13,8 @@ Rectangle {
         bottom: parent.bottom
     }
     implicitWidth: parent.width / 2
-    radius: 10
-    color: ColorLoader.getColor("bg")
+    color: "transparent"
 
-    property var apps: []
     property string filterText: ""
     property var filteredApps: []
 
@@ -42,76 +41,39 @@ Rectangle {
         appList.positionViewAtIndex(selectedIndex, ListView.Contain);
     }
 
-    function updateFilter() {
-        var t = (filterText || "").toLowerCase();
-        if (!t || t.length === 0) {
-            filteredApps = apps;
-            clampSelection();
-            return;
-        }
-        var out = [];
-        for (var i = 0; i < apps.length; i++) {
-            var n = (apps[i].name || "").toLowerCase();
-            if (n.indexOf(t) !== -1) out.push(apps[i]);
-        }
-        filteredApps = out;
+    // Re-ranks the list and goes back to the top
+    function refresh() {
+        filteredApps = Ranking.rank(DesktopEntries.applications.values, store.usage, filterText, Date.now());
         selectedIndex = 0;
         clampSelection();
     }
 
-    // Run once to collect application names, exec command, and resolve icon paths from /usr/share
-    Process {
-        id: loadApps
-        command: [
-            "bash", "-lc",
-            // Returns lines: Name\tExec\tIconPath
-            'set -o pipefail; ' +
-            'while IFS= read -r -d "" file; do ' +
-            '  name=$(grep -m1 "^Name=" "$file" | head -n1 | cut -d= -f2-); ' +
-            '  exec=$(grep -m1 "^Exec=" "$file" | head -n1 | cut -d= -f2-); ' +
-            '  icon=$(grep -m1 "^Icon=" "$file" | head -n1 | cut -d= -f2-); ' +
-            '  icon_path=""; ' +
-            '  if [ -n "$icon" ]; then ' +
-            '    if [ -f "$icon" ]; then icon_path="$icon"; else ' +
-            '      base="${icon%.*}"; ' +
-            '      icon_path=$(find /usr/share/icons /usr/share/pixmaps /var/lib/flatpak/exports/share/icons/hicolor/scalable/apps -type f,l \\( ' +
-            '        -iname "$base.png" -o -iname "$base.svg" -o -iname "$base.xpm" -o ' +
-            '        -iname "$icon.png" -o -iname "$icon.svg" -o -iname "$icon.xpm" \\) -print -quit 2>/dev/null); ' +
-            '      if [ -z "$icon_path" ]; then ' +
-            '        icon_path="/home/shui/.config/quickshell/dmenu/assets/file.svg"; ' +
-            '      fi; ' +
-            '    fi; ' +
-            '  fi; ' +
-            '  printf "%s\\t%s\\t%s\\n" "$name" "$exec" "$icon_path"; ' +
-            'done < <(find /usr/share/applications ~/.local/share/applications /var/lib/flatpak/exports/share/applications -type f,l -name "*.desktop" -print0)'
-        ]
-        running: true
-        stdout: StdioCollector {
-            onStreamFinished: {
-                var out = this.text.trim();
-                var items = [];
-                if (out.length > 0) {
-                    var lines = out.split("\n");
-                    for (var i = 0; i < lines.length; i++) {
-                        var parts = lines[i].split("\t");
-                        var name = (parts[0] || "").trim();
-                        var exec = (parts[1] || "").trim();
-                        var icon = (parts[2] || "").trim();
-                        if (name.length > 0) {
-                            items.push({ name: name, icon: icon, exec: exec });
-                        }
-                    }
-                    // sort alphabetically by name
-                    items.sort(function(a, b) { return a.name.localeCompare(b.name); });
-                }
-                apps = items;
-            }
+    onFilterTextChanged: refresh()
+    Component.onCompleted: refresh()
+
+    Connections {
+        target: DesktopEntries.applications
+        function onValuesChanged() { refresh(); }
+    }
+
+    // How often and how recently each app was launched
+    FileView {
+        id: usageFile
+        path: Quickshell.statePath("launcher.json")
+        printErrors: false
+        blockLoading: true
+        onLoaded: refresh()
+
+        JsonAdapter {
+            id: store
+            property var usage: ({})
         }
     }
 
-    onAppsChanged: updateFilter()
-    onFilterTextChanged: updateFilter()
-    Component.onCompleted: updateFilter()
+    function iconSource(icon) {
+        if (!icon) return "";
+        return icon.startsWith("/") ? "file://" + icon : Quickshell.iconPath(icon, true);
+    }
 
     // Scrollable list of apps with icons and names
     ListView {
@@ -137,7 +99,7 @@ Rectangle {
             Rectangle {
                 anchors.fill: parent
                 radius: 6
-                color: index === selectedIndex ? ColorLoader.getColor("opacity-clear") + ColorLoader.getColor("fg").substring(1) : "transparent"
+                color: index === selectedIndex ? ColorLoader.getColor("accent") : "transparent"
             }
 
             Row {
@@ -148,10 +110,13 @@ Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
 
                 Image {
+                    id: appIcon
                     width: 32; height: 32
+                    sourceSize: Qt.size(64, 64)
+                    asynchronous: true
                     fillMode: Image.PreserveAspectFit
-                    source: modelData.icon && modelData.icon.length > 0 ? "file:" + modelData.icon : ""
-                    visible: modelData.icon && modelData.icon.length > 0
+                    source: iconSource(modelData.icon)
+                    visible: source != ""
                     anchors.verticalCenter: parent.verticalCenter
                 }
 
@@ -159,7 +124,7 @@ Rectangle {
                     width: 32; height: 32; radius: 6
                     color: "transparent"
                     border.color: ColorLoader.getColor("fg")
-                    visible: !(modelData.icon && modelData.icon.length > 0)
+                    visible: !appIcon.visible
                     anchors.verticalCenter: parent.verticalCenter
                 }
 
@@ -167,7 +132,7 @@ Rectangle {
                     height: parent.height
                     anchors.leftMargin: 40
                     text: modelData.name
-                    color: ColorLoader.getColor("fg")
+                    color: index === selectedIndex ? ColorLoader.getColor("bg") : ColorLoader.getColor("fg")
                     font.pixelSize: 16
                     font.family: "Rubik"
                     font.weight: Font.Medium
@@ -179,42 +144,25 @@ Rectangle {
             MouseArea {
                 anchors.fill: parent
                 hoverEnabled: true
-                onEntered: selectedIndex = index
+                // Movement, not entry: opening under the pointer keeps the top app selected
+                onPositionChanged: selectedIndex = index
                 onClicked: { launchAt(index); }
-                onDoubleClicked: { launchAt(index); }
             }
         }
     }
 
     signal launched()
 
-    function resolveExec(cmd) {
-        var cleaned = (cmd || "").replace(/%[fFuUick]/g, "").trim();
-        return cleaned;
-    }
-
     function launchAt(idx) {
-        if (idx < 0 || idx >= filteredApps.length) return false;
-        var item = filteredApps[idx];
-        if (!item || !item.exec) return false;
-        var execCmd = resolveExec(item.exec);
-        if (!execCmd) return false;
-        launcher.command = ["sh", "-c", "nohup " + execCmd + " >/dev/null 2>&1 &"];
-        launcher.running = true;
+        var app = filteredApps[idx];
+        if (!app) return false;
+        store.usage = Ranking.recordLaunch(store.usage, app.id, Date.now());
+        usageFile.writeAdapter();
+        if (app.runInTerminal) Quickshell.execDetached(["alacritty", "-e", ...app.command]);
+        else app.execute();
         launched();
         return true;
     }
 
     function launchCurrent() { return launchAt(selectedIndex); }
-
-    Process {
-        id: launcher
-        running: false
-    }
-
-    Process {
-        id: dmenuToggleProcess
-        command: ["node", "/home/shui/.config/quickshell/script/boolean.js", "dmenu-toggle"]
-        running: false
-    }
 }

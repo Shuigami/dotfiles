@@ -1,6 +1,6 @@
 import Quickshell
+import Quickshell.Widgets
 import QtQuick.Layouts
-import Quickshell.Io
 import QtQuick
 import QtQuick.Controls
 import Qt5Compat.GraphicalEffects
@@ -17,6 +17,16 @@ FloatingWindow {
 
     property var themes: ThemeLoader.getThemes()
 
+    onVisibleChanged: {
+        if (visible) themeList.positionToCurrentTheme();
+        else Panels.close("theme-switcher");
+    }
+
+    Connections {
+        target: Panels
+        function onCurrentChanged() { themeSwitcherWindow.visible = Panels.current === "theme-switcher"; }
+    }
+
     Rectangle {
         id: frameRect
         anchors.fill: parent
@@ -24,7 +34,7 @@ FloatingWindow {
         // Compose the background color once to reuse in gradients
         property color bgColor: ColorLoader.getColor("opacity-normal") + ColorLoader.getColor("bg").substring(1)
         color: bgColor
-        border.color: ColorLoader.getColor("fg")
+        border.color: ColorLoader.getColor("accent")
         border.width: 2
 
         ListView {
@@ -101,7 +111,7 @@ FloatingWindow {
 
             delegate: Item {
                 width: 250
-                implicitHeight: parent.height
+                implicitHeight: parent ? parent.height : 0
 
                 property var isSelected: ThemeLoader.getTheme()?.name == modelData.name
 
@@ -111,36 +121,56 @@ FloatingWindow {
                     }
                 }
 
-                Rectangle {
-                    anchors.fill: parent
-                    radius: 10
-                    color: isSelected ? ColorLoader.getColor("opacity-normal") + ColorLoader.getColor("fg").substring(1) : "transparent"
-                }
+                ClippingRectangle {
+                    id: thumbnail
+                    anchors {
+                        top: parent.top
+                        left: parent.left
+                        right: parent.right
+                        bottom: label.top
+                        topMargin: 12
+                        bottomMargin: 6
+                    }
+                    radius: 8
+                    color: ColorLoader.getColor("desactive")
+                    opacity: isSelected ? 1 : 0.6
+                    border.color: isSelected ? ColorLoader.getColor("accent") : "transparent"
+                    border.width: 3
 
-                Image {
-                    anchors.fill: parent
-                    anchors.margins: 12
-                    fillMode: Image.PreserveAspectFit
-                    source: modelData.path + "/wp.jpg"
-                    onStatusChanged: {
-                        if (status === Image.Error) {
-                            source = modelData.path + "/wp.png"
-                        }
+                    Behavior on opacity { NumberAnimation { duration: 150 } }
+
+                    Image {
+                        anchors.fill: parent
+                        source: ThemeLoader.wallpaper(modelData.name)
+                        sourceSize.height: 300
+                        fillMode: Image.PreserveAspectCrop
+                        asynchronous: true
                     }
                 }
 
                 Text {
-                    width: parent.width
-                    height: 44
-                    anchors.leftMargin: 40
-                    text: modelData.name
-                    color: isSelected ? ColorLoader.getColor("bg") : ColorLoader.getColor("fg")
-                    font.pixelSize: 16
+                    id: label
+                    anchors {
+                        left: parent.left
+                        right: parent.right
+                        bottom: parent.bottom
+                        bottomMargin: 12
+                    }
+                    height: 26
+                    text: modelData.name.replace(/[-_]/g, " ")
+                    color: isSelected ? ColorLoader.getColor("accent") : ColorLoader.getColor("fg")
+                    font.pixelSize: 15
                     font.family: "Rubik"
                     font.weight: Font.Medium
                     elide: Text.ElideRight
                     verticalAlignment: Text.AlignVCenter
                     horizontalAlignment: Text.AlignHCenter
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: ThemeLoader.setTheme(modelData.name)
                 }
             }
         }
@@ -184,36 +214,7 @@ FloatingWindow {
     Shortcut {
         sequence: "Escape"
         onActivated: {
-            themeToggleProcess.running = true;
-        }
-    }
-
-    Process {
-        id: themeStatusProcess
-        command: ["node", "/home/shui/.config/quickshell/script/boolean.js", "theme-switcher-status"]
-        running: true
-        stdout: StdioCollector {
-            onStreamFinished: {
-                if (this.text.trim() === "true") {
-                    themeSwitcherWindow.visible = true;
-                } else {
-                    themeSwitcherWindow.visible = false;
-                }
-            }
-        }
-    }
-
-    Process {
-        id: themeToggleProcess
-        command: ["node", "/home/shui/.config/quickshell/script/boolean.js", "theme-switcher-toggle"]
-        running: false
-    }
-
-
-    Connections {
-        target: root
-        function onTick() {
-            themeStatusProcess.running = true;
+            Panels.close("theme-switcher");
         }
     }
 }

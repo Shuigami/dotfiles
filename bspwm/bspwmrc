@@ -1,6 +1,10 @@
 #!/bin/sh
 
-sxhkd &
+systemctl --user import-environment DISPLAY XAUTHORITY XDG_SESSION_TYPE XDG_CURRENT_DESKTOP
+dbus-update-activation-environment --systemd DISPLAY XAUTHORITY XDG_SESSION_TYPE XDG_CURRENT_DESKTOP
+systemctl --user start bspwm-session.target
+
+pgrep -x sxhkd >/dev/null || sxhkd &
 
 # ~/.config/bspwm/cider_autorule.sh &
 # ~/.config/bspwm/dmenu_floating.sh &
@@ -9,11 +13,20 @@ sxhkd &
 picom &
 fcitx5 &
 
+xset s off
+xset -dpms
+xset s noblank
+
+# Natural (reversed) scrolling on touchpads
+xinput list --name-only | grep -i touchpad | while read -r device; do
+    xinput set-prop "$device" "libinput Natural Scrolling Enabled" 1
+done
+
 killall quickshell || true && sleep 0.5 && quickshell &
 
 bspc config left_padding 0
 bspc config right_padding 0
-bspc config top_padding 50
+bspc config top_padding 44
 bspc config bottom_padding 0
 
 bspc monitor -d MUSIC 1 2 3 4 5 6 7 8 9 10
@@ -38,13 +51,13 @@ bspc rule -a Cider desktop=MUSIC
 #     music-cleaner &
 # )
 
-bspc config split_ratio          0.52
-bspc config borderless_monocle   true
-bspc config gapless_monocle      true
-bspc config focus_follows_pointer true
+bspc config split_ratio             0.5
+bspc config borderless_monocle      true
+bspc config gapless_monocle         true
+bspc config focus_follows_pointer   true
 
-bspc config border_width               4
-bspc config window_gap                 8
+bspc config border_width            2
+bspc config window_gap              15
 
 bspc rule -a zen border=off
 bspc rule -a i3lock state=floating
@@ -54,4 +67,4 @@ bspc rule -a "*:*:powermenu" state=floating border=off sticky=on center=true
 bspc rule -a "*:*:theme-switcher" state=floating border=off sticky=on rectangle=1000x300+460+1080
 bspc rule -a "*:*:bluetooth" state=floating border=off sticky=on rectangle=300x400+1610+40
 
-xsetroot -cursor_name left_ptr
+bspc desktop 1 -f

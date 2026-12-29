@@ -14,6 +14,21 @@ FloatingWindow {
 
     title: "dmenu"
 
+    onVisibleChanged: {
+        if (visible) {
+            rightPart.refresh();
+            leftPart.focusSearch();
+        } else {
+            Panels.close("dmenu");
+            clearFilterTimer.restart();
+        }
+    }
+
+    Connections {
+        target: Panels
+        function onCurrentChanged() { dmenuWindow.visible = Panels.current === "dmenu"; }
+    }
+
     Rectangle {
         anchors.fill: parent
         anchors {
@@ -23,15 +38,16 @@ FloatingWindow {
             bottomMargin: 8
         }
         radius: 10
-        color: ColorLoader.getColor("opacity-clear") + ColorLoader.getColor("bg").substring(1)
+        color: ColorLoader.getColor("bg")
+        border.color: ColorLoader.getColor("accent")
+        border.width: 2
 
         LeftPart { id: leftPart }
         RightPart {
             id: rightPart
             filterText: leftPart.filterText
             onLaunched: {
-                dmenuToggleProcess.running = true;
-                clearFilterTimer.restart();
+                Panels.close("dmenu");
             }
         }
 
@@ -45,8 +61,7 @@ FloatingWindow {
         Shortcut {
             sequence: "Escape"
             onActivated: {
-                dmenuToggleProcess.running = true;
-                clearFilterTimer.restart();
+                Panels.close("dmenu");
             }
         }
 
@@ -70,35 +85,6 @@ FloatingWindow {
             sequence: "Return"
             context: Qt.ApplicationShortcut
             onActivated: rightPart.launchCurrent()
-        }
-    }
-    
-    Process {
-        id: dmenuStatusProcess
-        command: ["node", "/home/shui/.config/quickshell/script/boolean.js", "dmenu-status"]
-        running: true
-        stdout: StdioCollector {
-            onStreamFinished: {
-                if (this.text.trim() === "true") {
-                    dmenuWindow.visible = true;
-                } else {
-                    dmenuWindow.visible = false;
-                }
-            }
-        }
-    }
-
-    Process {
-        id: dmenuToggleProcess
-        command: ["node", "/home/shui/.config/quickshell/script/boolean.js", "dmenu-toggle"]
-        running: false
-    }
-
-
-    Connections {
-        target: root
-        function onTick() {
-            dmenuStatusProcess.running = true;
         }
     }
 }

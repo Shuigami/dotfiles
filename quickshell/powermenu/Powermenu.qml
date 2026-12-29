@@ -1,7 +1,6 @@
 import Quickshell
 import Quickshell.Io
 import QtQuick
-import QtQuick.Controls
 import Qt5Compat.GraphicalEffects
 import "../utils"
 
@@ -23,148 +22,109 @@ FloatingWindow {
         { icon: "assets/padlock.png", name: "Lock", offsetX: 0, offsetY: -3, scale: 0.9, command: "slock" },
     ]
 
-    Rectangle {
-        anchors.fill: parent
-        anchors {
-            leftMargin: 8
-            topMargin: 8
-            rightMargin: 8
-            bottomMargin: 8
-        }
-        radius: 10
-        color: "transparent"
+    function move(delta) {
+        if (selectedCell === -1) selectedCell = delta > 0 ? 0 : options.length - 1;
+        else selectedCell = (selectedCell + delta + options.length) % options.length;
+    }
 
-        ListView {
-            id: powermenuList
-            model: options
-            anchors {
-                top: parent.top
-                bottom: parent.bottom
-                left: parent.left
-                right: parent.right
-                margins: 50
-            }
+    function runSelected() {
+        if (selectedCell === -1) return;
+        powermenuCommandProcess.command = ["bash", "-c", options[selectedCell].command];
+        powermenuCommandProcess.running = true;
+        Panels.close("powermenu");
+    }
 
-            spacing: 12
-            clip: true
-            highlightMoveDuration: 80
-            orientation: ListView.Horizontal
-            ScrollBar.horizontal: ScrollBar { }
+    onVisibleChanged: {
+        selectedCell = -1;
+        if (!visible) Panels.close("powermenu");
+    }
 
-            delegate: Item {
-                property bool isSelected: powermenuWindow.selectedCell === index
+    Connections {
+        target: Panels
+        function onCurrentChanged() { powermenuWindow.visible = Panels.current === "powermenu"; }
+    }
+
+    Row {
+        anchors.centerIn: parent
+        spacing: 16
+
+        Repeater {
+            model: powermenuWindow.options
+
+            delegate: Rectangle {
+                id: cell
+
+                required property var modelData
+                required property int index
+                readonly property bool isSelected: powermenuWindow.selectedCell === index
+                readonly property color contentColor: isSelected ? ColorLoader.getColor("bg") : ColorLoader.getColor("fg")
 
                 width: 210
-                height: parent.height
+                height: 200
+                radius: 10
+                color: isSelected ? ColorLoader.getColor("accent") : ColorLoader.getColor("bg")
+                border.color: isSelected ? ColorLoader.getColor("accent") : ColorLoader.getColor("desactive")
+                border.width: 2
 
-                Rectangle {
+                Behavior on color { ColorAnimation { duration: 140 } }
+
+                Item {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    y: 38
+                    width: 80
+                    height: 80
+
+                    Image {
+                        id: iconImage
+                        anchors.centerIn: parent
+                        anchors.horizontalCenterOffset: cell.modelData.offsetX
+                        anchors.verticalCenterOffset: cell.modelData.offsetY
+                        source: cell.modelData.icon
+                        width: 80 * cell.modelData.scale
+                        height: 80 * cell.modelData.scale
+                        fillMode: Image.PreserveAspectFit
+                        visible: false
+                    }
+
+                    ColorOverlay {
+                        anchors.fill: iconImage
+                        source: iconImage
+                        color: cell.contentColor
+                    }
+                }
+
+                Text {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.bottom: parent.bottom
+                    anchors.bottomMargin: 26
+                    text: cell.modelData.name
+                    color: cell.contentColor
+                    font.pixelSize: 16
+                    font.family: "Rubik"
+                    font.weight: Font.Medium
+                }
+
+                MouseArea {
                     anchors.fill: parent
-                    color: isSelected ? ColorLoader.getColor("fg") : ColorLoader.getColor("bg")
-                    border.color: ColorLoader.getColor("fg")
-                    border.width: 2
-                    radius: 10
-                }
-
-                Image {
-                    id: iconImage
-                    anchors.centerIn: parent
-                    anchors.horizontalCenterOffset: options[index].offsetX
-                    anchors.verticalCenterOffset: options[index].offsetY
-                    source: options[index].icon
-                    width: 80 * options[index].scale
-                    height: 80 * options[index].scale
-                    fillMode: Image.PreserveAspectFit
-                    visible: false
-                }
-
-                ColorOverlay {
-                    anchors.centerIn: parent
-                    anchors.horizontalCenterOffset: options[index].offsetX
-                    anchors.verticalCenterOffset: options[index].offsetY
-                    width: 80 * options[index].scale
-                    height: 80 * options[index].scale
-                    source: iconImage
-                    color: isSelected ? ColorLoader.getColor("bg") : ColorLoader.getColor("fg")
-                }
-            }
-        }
-    }
-    
-    Shortcut {
-        sequence: "Escape"
-        onActivated: {
-            powermenuToggleProcess.running = true;
-        }
-    }
-
-    Shortcut {
-        sequence: "Left"
-        onActivated: {
-            if (selectedCell === -1 || selectedCell === 0) {
-                powermenuWindow.selectedCell = options.length - 1;
-            } else {
-                powermenuWindow.selectedCell--;
-            }
-        }
-    }
-
-    Shortcut {
-        sequence: "Return"
-        onActivated: {
-            if (selectedCell !== -1) {
-                var command = options[selectedCell].command;
-                if (command) {
-                    powermenuToggleProcess.running = true;
-                    powermenuCommandProcess.command = [ "bash", "-c", command ];
-                    powermenuCommandProcess.running = true;
-                    powermenuWindow.selectedCell = -1;
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    // Movement, not entry: opening the menu under the pointer selects nothing
+                    onPositionChanged: powermenuWindow.selectedCell = cell.index
+                    onClicked: {
+                        powermenuWindow.selectedCell = cell.index;
+                        powermenuWindow.runSelected();
+                    }
                 }
             }
         }
     }
 
-    Shortcut {
-        sequence: "Right"
-        onActivated: {
-            if (selectedCell === -1 || selectedCell === options.length - 1) {
-                powermenuWindow.selectedCell = 0;
-            } else {
-                powermenuWindow.selectedCell++;
-            }
-        }
-    }
+    Shortcut { sequence: "Escape"; onActivated: Panels.close("powermenu") }
+    Shortcut { sequence: "Left"; onActivated: powermenuWindow.move(-1) }
+    Shortcut { sequence: "Right"; onActivated: powermenuWindow.move(1) }
+    Shortcut { sequences: ["Return", "Enter"]; onActivated: powermenuWindow.runSelected() }
 
     Process {
         id: powermenuCommandProcess
-        command: ["bash", "-c", ""]
-    }
-
-    Process {
-        id: powermenuStatusProcess
-        command: ["node", "/home/shui/.config/quickshell/script/boolean.js", "powermenu-status"]
-        running: true
-        stdout: StdioCollector {
-            onStreamFinished: {
-                if (this.text.trim() === "true") {
-                    powermenuWindow.visible = true;
-                } else {
-                    powermenuWindow.visible = false;
-                }
-            }
-        }
-    }
-
-    Process {
-        id: powermenuToggleProcess
-        command: ["node", "/home/shui/.config/quickshell/script/boolean.js", "powermenu-toggle"]
-        running: false
-    }
-
-
-    Connections {
-        target: root
-        function onTick() {
-            powermenuStatusProcess.running = true;
-        }
     }
 }

@@ -10,12 +10,16 @@ Rectangle {
     implicitWidth: batteryLayout.implicitWidth
 
     property string chargingIcon: "󱐋"
+    property string levelIcon: ""
     property bool charging: false
     property bool low: false
     property bool superlow: false
     property string batteryPercentage: ""
 
     color: "transparent"
+
+    // Desktop machines have no battery
+    visible: batteryPercentage !== ""
 
     RowLayout {
         id: batteryLayout
@@ -24,55 +28,25 @@ Rectangle {
 
         Text {
             id: icon
+            text: charging ? chargingIcon : levelIcon
             font.pixelSize: 16
             font.family: "Rubik"
             font.weight: Font.Medium
-            color: low ? superlow ? ColorLoader.getColor("red") : ColorLoader.getColor("yellow") : ColorLoader.getColor("fg")
+            color: charging ? ColorLoader.getColor("green") : low ? superlow ? ColorLoader.getColor("red") : ColorLoader.getColor("yellow") : ColorLoader.getColor("fg")
             Layout.alignment: Qt.AlignVCenter
             Layout.topMargin: 4
         }
 
-    }
-
-    MouseArea {
-        id: mouseArea
-        anchors.fill: parent
-        hoverEnabled: true
-
-        onEntered: batteryWindow.visible = true
-        onExited: batteryWindow.visible = false
-    }
-
-    Window {
-        id: batteryWindow
-        visible: false
-        flags: Qt.ToolTip | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint
-        color: "transparent"
-
-        x: icon.mapToGlobal(0, 0).x + (icon.width - tooltip.width) / 2
-        y: parent.mapToGlobal(0, 0).y + parent.height + 5
-
-        width: popupText.implicitWidth + 20
-        height: popupText.implicitHeight + 16
-
-        Rectangle {
-            id: tooltip
-            anchors.fill: parent
-            color: ColorLoader.getColor("bg")
-            border.color: ColorLoader.getColor("fg")
-            border.width: 1
-            radius: 6
-        }
-
         Text {
-            id: popupText
-            anchors.centerIn: parent
             text: batteryPercentage
-            color: ColorLoader.getColor("fg")
+            font.pixelSize: 13
             font.family: "Rubik"
-            font.pixelSize: 12
             font.weight: Font.Medium
+            color: icon.color
+            Layout.alignment: Qt.AlignVCenter
+            Layout.topMargin: 4
         }
+
     }
 
     Process {
@@ -95,7 +69,7 @@ Rectangle {
         running: true
 
         stdout: StdioCollector {
-            onStreamFinished: icon.text = charging ? chargingIcon : this.text.trim()
+            onStreamFinished: levelIcon = this.text.trim()
         }
     }
 
@@ -107,7 +81,7 @@ Rectangle {
         stdout: StdioCollector {
             onStreamFinished: {
                 var percentageStr = this.text.trim()
-                batteryPercentage = percentageStr + "%"
+                batteryPercentage = percentageStr ? percentageStr + "%" : ""
                 var percentageInt = parseInt(percentageStr)
                 low = percentageInt < 20
                 superlow = percentageInt < 10

@@ -14,10 +14,12 @@ XF86AudioRaiseVolume
 
 # Brightness control
 XF86MonBrightnessDown
-	light -U 5
+    ~/.config/sxhkd/smooth-brightness.sh -5
+    #light -U 5
 
 XF86MonBrightnessUp
-	light -A 5
+    ~/.config/sxhkd/smooth-brightness.sh +5
+    #light -A 5
 
 # System control
 XF86Sleep
@@ -51,11 +53,11 @@ super + alt + e
 	~/.config/rofi/powermenu/powermenu.sh
 
 # screenshot
-super + p
+super + shift + p
 	flameshot gui
 
 # lock screen
-super + shift + p
+super + p
 	slock
 
 # split horizontal
@@ -207,12 +209,12 @@ super + ctrl + {Left,Down,Up,Right}
 
 # Dmenu toggle
 super + d
-	node ~/.config/quickshell/script/boolean.js dmenu-toggle
+	quickshell ipc call panels toggle dmenu
 
 # Theme switcher toggle
 super + t
-	node ~/.config/quickshell/script/boolean.js theme-switcher-toggle
+	quickshell ipc call panels toggle theme-switcher
 
 # Powermenu toggle
 super + shift + e
-	node ~/.config/quickshell/script/boolean.js powermenu-toggle
+	quickshell ipc call panels toggle powermenu

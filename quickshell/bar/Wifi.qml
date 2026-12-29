@@ -78,7 +78,7 @@ Rectangle {
             id: tooltip
             anchors.fill: parent
             color: ColorLoader.getColor("bg")
-            border.color: ColorLoader.getColor("fg")
+            border.color: ColorLoader.getColor("accent")
             border.width: 1
             radius: 6
         }
@@ -94,6 +94,30 @@ Rectangle {
         }
     }
 
+    // Timer to delay WiFi status check after connection events
+    Timer {
+        id: wifiUpdateTimer
+        interval: 2000  // 2s delay to allow connection to fully establish
+        repeat: false
+        onTriggered: {
+            wifiNameProcess.running = true
+            wifiIcon.running = true
+        }
+    }
+
+    // Retry timer if we get "Disconnected" but might still be connecting
+    Timer {
+        id: retryTimer
+        interval: 3000  // Retry after 3 seconds
+        repeat: false
+        property int retryCount: 0
+        onTriggered: {
+            wifiNameProcess.running = true
+            wifiIcon.running = true
+        }
+    }
+
+    // Use iw event to monitor WiFi changes
     Process {
         id: wifiProcess
         command: ["iw", "event"]
@@ -101,8 +125,13 @@ Rectangle {
 
         stdout: SplitParser {
             onRead: (data) => {
-                wifiNameProcess.running = true
-                wifiIcon.running = true
+                // Only react to connection-related events
+                if (data.includes("connect") || data.includes("disconnect") || data.includes("assoc") || data.includes("auth")) {
+                    // Reset retry count on new event
+                    retryTimer.retryCount = 0
+                    // Use timer to delay the status check
+                    wifiUpdateTimer.restart()
+                }
             }
         }
     }
@@ -128,6 +157,12 @@ Rectangle {
             onStreamFinished: {
                 var nameStr = this.text.trim()
                 wifiName = nameStr
+                
+                // If we got "Disconnected" but might still be connecting, retry a few times
+                if (nameStr === "Disconnected" && retryTimer.retryCount < 3) {
+                    retryTimer.retryCount++
+                    retryTimer.restart()
+                }
             }
         }
     }

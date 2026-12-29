@@ -24,7 +24,7 @@ Rectangle {
             font.pixelSize: 16
             font.family: "Rubik"
             font.weight: Font.Medium
-            color: mute ? ColorLoader.getColor("desactive") : ColorLoader.getColor("fg")
+            color: mute ? ColorLoader.alpha("fg", 0.4) : ColorLoader.getColor("fg")
             Layout.alignment: Qt.AlignVCenter
             Layout.topMargin: 4
         }
@@ -56,7 +56,7 @@ Rectangle {
             id: tooltip
             anchors.fill: parent
             color: ColorLoader.getColor("bg")
-            border.color: ColorLoader.getColor("fg")
+            border.color: ColorLoader.getColor("accent")
             border.width: 1
             radius: 6
         }

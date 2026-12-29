@@ -2,163 +2,127 @@ const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
 
+const configHome = path.join(process.env.HOME || '/home/shui', '.config');
 const configPath = path.join(__dirname, '../utils/utils.json');
+const themeDir = (themeName) => path.join(configHome, 'themes', themeName);
 
-function readConfig() {
-	try {
-		if (fs.existsSync(configPath)) {
-			const data = fs.readFileSync(configPath, 'utf8');
-			return JSON.parse(data);
-		}
-	} catch (err) {
-		console.error('Error reading config:', err.message);
+// VS Code settings owned by the theme; everything else belongs to the user
+const VSCODE_THEME_KEYS = [
+	'workbench.colorTheme',
+	'workbench.colorCustomizations',
+	'editor.tokenColorCustomizations',
+];
+
+// ===== Pure helpers (covered by set-theme.test.js) =====
+function parseColors(text) {
+	const colors = {};
+	for (const line of text.split('\n')) {
+		const [key, value] = line.split(':').map(s => s.trim());
+		if (key && value) colors[key] = value;
 	}
-	// Fallback default shape to avoid breaking other scripts
-	return { dmenuVisible: false, themeSwitcherVisible: false };
+	colors.accent = colors.accent || colors.fg;
+	return colors;
 }
 
-function writeConfig(cfg) {
-	try {
-		fs.writeFileSync(configPath, JSON.stringify(cfg, null, 2));
-	} catch (err) {
-		console.error('Error writing config:', err.message);
-		process.exit(2);
+function mergeVscodeSettings(currentText, themeText) {
+	const current = JSON.parse(currentText); // throws on comments: better to skip than to lose settings
+	const theme = JSON.parse(themeText);
+	const before = JSON.stringify(current);
+	for (const key of VSCODE_THEME_KEYS) {
+		if (key in theme) current[key] = theme[key];
 	}
+	return JSON.stringify(current) === before ? currentText : JSON.stringify(current, null, 4) + '\n';
 }
 
-function readColors(themeName) {
-	const colorsPath = path.join(process.env.HOME || '/home/shui', '.config', 'themes', themeName, 'colors.txt');
-	try {
-		if (fs.existsSync(colorsPath)) {
-			const data = fs.readFileSync(colorsPath, 'utf8');
-			return data.split('\n').reduce((acc, line) => {
-				const [key, value] = line.split(':').map(s => s.trim());
-				if (key && value) {
-					acc[key] = value;
-				}
-				return acc;
-			}, {});
-		}
-	} catch (err) {
-		console.error('Error reading colors:', err.message);
-	}
-	// Fallback default colors to avoid breaking other scripts
-	return {};
+function applyAlacrittyTheme(text, themeName) {
+	const importLine = `import = [\n  "~/.config/themes/${themeName}/alacritty.toml"\n]`;
+	const pattern = /import\s*=\s*\[[\s\S]*?\]/;
+	return pattern.test(text) ? text.replace(pattern, () => importLine) : text.trim() + '\n\n[general]\n' + importLine + '\n';
 }
 
-function setWallpaper(themeName) {
-	try {
-		const themeDir = path.join(process.env.HOME || '/home/shui', '.config', 'themes', themeName);
-		const candidates = [
-			path.join(themeDir, 'wp.jpg'),
-			path.join(themeDir, 'wp.png'),
-			path.join(themeDir, 'wallpaper.jpg'),
-			path.join(themeDir, 'wallpaper.png'),
-		];
-		const imagePath = candidates.find(p => {
-			try { return fs.existsSync(p); } catch (_) { return false; }
-		});
+function applyDunstTheme(text, colors) {
+	let section = '';
+	return text.split('\n').map(line => {
+		const header = line.match(/^\s*\[(.+)\]/);
+		if (header) section = header[1];
+		if (!section.startsWith('urgency_')) return line;
 
-		if (imagePath) {
-			execFileSync('feh', ['--bg-fill', imagePath], { stdio: 'ignore' });
-		}
-	} catch (err) {
-		console.error('Error setting wallpaper with feh:', err.message);
-	}
+		const critical = section === 'urgency_critical';
+		const values = {
+			background: colors.bg,
+			foreground: critical ? colors.red : colors.fg,
+			frame_color: critical ? colors.red : colors.accent,
+			highlight: critical ? colors.red : colors.accent,
+		};
+		return line.replace(/^(\s*)(\w+)(\s*=\s*).*$/, (all, indent, key, eq) =>
+			values[key] ? `${indent}${key}${eq}"${values[key]}"` : all);
+	}).join('\n');
 }
 
-function setAlacrittyTheme(themeName) {
-	const alacrittyConfigPath = path.join(process.env.HOME || '/home/shui', '.config', 'alacritty', 'alacritty.toml');
+// ===== Side effects =====
+function step(name, fn) {
 	try {
-		let config = '';
-		if (fs.existsSync(alacrittyConfigPath)) {
-			config = fs.readFileSync(alacrittyConfigPath, 'utf8');
-		}
-		
-		const importLine = `import = [\n  "~/.config/themes/${themeName}/alacritty.toml"\n]`;
-
-		config = config.replace(/import\s*=\s*\[[\s\S]*?\]/g, '');
-		
-		config = config.trim() + '\n' + importLine;
-		
-		fs.writeFileSync(alacrittyConfigPath, config);
+		return fn();
 	} catch (err) {
-		console.error('Error setting theme in alacritty:', err.message);
+		console.error(`Error setting theme (${name}):`, err.message);
 	}
 }
 
-function setBspwmTheme(themeName) {
-	const colors = readColors(themeName);
-	try {
-		execFileSync('bspc', ['config', 'focused_border_color', colors.fg ], { stdio: 'ignore' });
-		execFileSync('bspc', ['config', 'normal_border_color', colors.bg ], { stdio: 'ignore' });
-		execFileSync('bspc', ['config', 'active_border_color', colors.desactive ], { stdio: 'ignore' });
-	} catch (err) {
-		console.error('Error setting theme in bspwm:', err.message);
-	}
-}
-
-function setVscodeTheme(themeName) {
-	try {
-		execFileSync('cp', [
-			path.join(process.env.HOME || '/home/shui', '.config', 'themes', themeName, 'vscode_settings.json'),
-			path.join(process.env.HOME || '/home/shui', '.config', 'Code', 'User', 'settings.json')
-		]);
-	} catch (err) {
-		console.error('Error setting theme in vscode:', err.message);
-	}
-}
-
-function setDunstTheme(themeName) {
-	const colors = readColors(themeName);
-	try {
-		execFileSync('sed', ['-i', `0,/foreground = .*/s//foreground = "${colors.fg}"/`, '/home/shui/.config/dunstrc']);
-		execFileSync('sed', ['-i', `0,/frame_color = .*/s//frame_color = "${colors.desactive}"/`, '/home/shui/.config/dunstrc']);
-		execFileSync('sed', ['-i', `/background = .*/s//background = "${colors.bg}"/`, '/home/shui/.config/dunstrc']);
-		execFileSync('killall', ['dunst']);
-	} catch (err) {
-		console.error('Error setting theme in dunst:', err.message);
-	}
+// Returns true when the file actually changed
+function updateFile(file, transform) {
+	const before = fs.readFileSync(file, 'utf8');
+	const after = transform(before);
+	if (after === before) return false;
+	fs.writeFileSync(file, after);
+	return true;
 }
 
 function setTheme(themeName) {
-	const cfg = readConfig();
-	cfg.theme = themeName;
-	writeConfig(cfg);
+	const dir = themeDir(themeName);
+	const colors = parseColors(fs.readFileSync(path.join(dir, 'colors.txt'), 'utf8'));
 
-	setWallpaper(themeName);
-	setAlacrittyTheme(themeName);
-	setBspwmTheme(themeName);
-	setVscodeTheme(themeName);
-	setDunstTheme(themeName);
+	step('state', () => updateFile(configPath, text =>
+		JSON.stringify({ ...JSON.parse(text), theme: themeName }, null, 2)));
+
+	step('wallpaper', () => {
+		const image = ['wp.jpg', 'wp.png', 'wallpaper.jpg', 'wallpaper.png']
+			.map(name => path.join(dir, name)).find(fs.existsSync);
+		if (image) execFileSync('feh', ['--bg-fill', image], { stdio: 'ignore' });
+	});
+
+	step('alacritty', () => updateFile(
+		path.join(configHome, 'alacritty', 'alacritty.toml'),
+		text => applyAlacrittyTheme(text, themeName)));
+
+	step('bspwm', () => {
+		const borders = { focused: colors.accent, normal: colors.bg, active: colors.desactive };
+		for (const [state, color] of Object.entries(borders)) {
+			execFileSync('bspc', ['config', `${state}_border_color`, color], { stdio: 'ignore' });
+		}
+	});
+
+	step('vscode', () => {
+		const themeText = fs.readFileSync(path.join(dir, 'vscode_settings.json'), 'utf8');
+		updateFile(path.join(configHome, 'Code', 'User', 'settings.json'),
+			text => mergeVscodeSettings(text, themeText));
+	});
+
+	step('dunst', () => {
+		if (updateFile(path.join(configHome, 'dunstrc'), text => applyDunstTheme(text, colors))) {
+			execFileSync('dunstctl', ['reload'], { stdio: 'ignore' });
+		}
+	});
 
 	return themeName;
 }
 
 if (require.main === module) {
-	const themeArg = process.argv[2];
+	const themeArg = (process.argv[2] || '').trim();
 	if (!themeArg) {
 		console.error('Usage: node set-theme.js <themeName>');
 		process.exit(1);
 	}
-
-	const result = setTheme(themeArg.trim());
-	console.log(result);
+	console.log(setTheme(themeArg));
 }
 
-module.exports = { setTheme };
-
-
-if (require.main === module) {
-	const themeArg = process.argv[2];
-	if (!themeArg) {
-		console.error('Usage: node set-theme.js <themeName>');
-		process.exit(1);
-	}
-
-	const result = setTheme(themeArg.trim());
-	console.log(result);
-}
-
-module.exports = { setTheme };
-
+module.exports = { setTheme, parseColors, mergeVscodeSettings, applyAlacrittyTheme, applyDunstTheme };

@@ -27,11 +27,22 @@ Singleton {
         return Object.values(themes);
     }
 
+    function wallpaper(name) {
+        return themes[name] ? "file://" + themes[name].path + "/wp.jpg" : "";
+    }
+
     function setTheme(name) {
         if (themes[name]) {
             currentTheme = name;
-            setThemeProcess.running = true;
+            applyTheme();
         }
+    }
+
+    // If a theme is still being applied, onExited picks up the latest one
+    function applyTheme() {
+        if (setThemeProcess.running) return;
+        setThemeProcess.applying = currentTheme;
+        setThemeProcess.running = true;
     }
 
     Process {
@@ -75,7 +86,9 @@ Singleton {
 
     Process {
         id: setThemeProcess
-        command: ["node", "/home/shui/.config/quickshell/script/set-theme.js", themeLoader.currentTheme]
+        property string applying: ""
+        command: ["node", "/home/shui/.config/quickshell/script/set-theme.js", applying]
         running: false
+        onExited: if (applying !== themeLoader.currentTheme) Qt.callLater(themeLoader.applyTheme)
     }
 }

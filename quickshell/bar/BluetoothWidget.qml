@@ -18,11 +18,11 @@ FloatingWindow {
     Rectangle {
         anchors.fill: parent
         color: ColorLoader.getColor("opacity-normal") + ColorLoader.getColor("bg").substring(1)
-        border.color: ColorLoader.getColor("fg")
+        border.color: ColorLoader.getColor("accent")
         border.width: 1
         radius: 12
         
-        Rectangle { anchors.fill: parent; anchors.margins: -2; radius: 14; color: "transparent"; border.color: ColorLoader.getColor("fg"); border.width: 1; opacity: 0.1; z: -1 }
+        Rectangle { anchors.fill: parent; anchors.margins: -2; radius: 14; color: "transparent"; border.color: ColorLoader.getColor("accent"); border.width: 1; opacity: 0.1; z: -1 }
         scale: bluetoothWindow.visible ? 1.0 : 0.95
         Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack } }
     }
@@ -34,12 +34,12 @@ FloatingWindow {
         
         MouseArea { anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.NoButton; onEntered: parent.hover = true; onExited: parent.hover = false }
         padding: 10; font.pixelSize: 12; font.family: "Rubik"; font.weight: Font.Medium
-        palette.buttonText: isDestructive ? (hover ? "#ffffff" : "#ff6b6b") : isPrimary ? (hover ? ColorLoader.getColor("bg") : "#ffffff") : (hover ? ColorLoader.getColor("bg") : ColorLoader.getColor("fg"))
+        palette.buttonText: isDestructive ? (hover ? "#ffffff" : ColorLoader.getColor("red")) : isPrimary ? ColorLoader.getColor("bg") : (hover ? ColorLoader.getColor("bg") : ColorLoader.getColor("fg"))
         
         background: Rectangle {
             radius: 8
-            color: parent.isDestructive ? (parent.hover ? "#ff6b6b" : "transparent") : parent.isPrimary ? (parent.hover ? "#4dabf7" : "#339af0") : (parent.hover ? ColorLoader.getColor("fg") : "transparent")
-            border.color: parent.isDestructive ? "#ff6b6b" : parent.isPrimary ? "transparent" : ColorLoader.getColor("fg")
+            color: parent.isDestructive ? (parent.hover ? ColorLoader.getColor("red") : "transparent") : parent.isPrimary ? (parent.hover ? ColorLoader.getColor("fg") : ColorLoader.getColor("accent")) : (parent.hover ? ColorLoader.getColor("fg") : "transparent")
+            border.color: parent.isDestructive ? ColorLoader.getColor("red") : parent.isPrimary ? "transparent" : ColorLoader.getColor("fg")
             border.width: parent.isPrimary ? 0 : 1
             Behavior on color { ColorAnimation { duration: 150 } }
             Behavior on border.color { ColorAnimation { duration: 150 } }
@@ -377,7 +377,7 @@ FloatingWindow {
                 
                 delegate: Rectangle {
                     width: list.width; height: deviceLayout.implicitHeight + 24; color: "transparent"
-                    border.width: connected ? 1 : 0; border.color: ColorLoader.getColor("fg"); radius: 10
+                    border.width: connected ? 1 : 0; border.color: ColorLoader.getColor("accent"); radius: 10
                     property bool hovered: false
                     MouseArea { anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.NoButton; onEntered: parent.hovered = true; onExited: parent.hovered = false }
                     Behavior on color { ColorAnimation { duration: 150 } }
@@ -389,7 +389,7 @@ FloatingWindow {
                         anchors.fill: parent; anchors.margins: 12; spacing: 10
                         RowLayout {
                             Layout.fillWidth: true; spacing: 12
-                            Rectangle { width: 12; height: 12; radius: 6; color: connected ? "#4dabf7" : paired ? "#51cf66" : ColorLoader.getColor("fg"); opacity: connected ? 1.0 : paired ? 0.8 : 0.3 }
+                            Rectangle { width: 12; height: 12; radius: 6; color: connected ? ColorLoader.getColor("accent") : paired ? ColorLoader.getColor("green") : ColorLoader.getColor("fg"); opacity: connected ? 1.0 : paired ? 0.8 : 0.3 }
                             ColumnLayout {
                                 Layout.fillWidth: true; spacing: 4
                                 Label { text: name; color: ColorLoader.getColor("fg"); font.pixelSize: 14; font.weight: Font.Medium; elide: Text.ElideRight; Layout.fillWidth: true }
@@ -398,9 +398,9 @@ FloatingWindow {
                                     Label { text: mac; color: ColorLoader.getColor("fg"); opacity: 0.6; font.pixelSize: 11; font.family: "monospace" }
                                     Row {
                                         spacing: 6
-                                        Rectangle { visible: connected; width: connectedLabel.width + 12; height: 20; radius: 10; color: "#4dabf7"
+                                        Rectangle { visible: connected; width: connectedLabel.width + 12; height: 20; radius: 10; color: ColorLoader.getColor("accent")
                                             Label { id: connectedLabel; anchors.centerIn: parent; text: "Connected"; color: "white"; font.pixelSize: 10; font.weight: Font.Medium } }
-                                        Rectangle { visible: paired && !connected; width: pairedLabel.width + 12; height: 20; radius: 10; color: "#51cf66"
+                                        Rectangle { visible: paired && !connected; width: pairedLabel.width + 12; height: 20; radius: 10; color: ColorLoader.getColor("green")
                                             Label { id: pairedLabel; anchors.centerIn: parent; text: "Paired"; color: "white"; font.pixelSize: 10; font.weight: Font.Medium } }
                                         Rectangle { visible: trusted; width: trustedLabel.width + 12; height: 20; radius: 10; color: ColorLoader.getColor("fg"); opacity: 0.2
                                             Label { id: trustedLabel; anchors.centerIn: parent; text: "Trusted"; color: ColorLoader.getColor("fg"); font.pixelSize: 10; font.weight: Font.Medium } }
@@ -440,9 +440,9 @@ FloatingWindow {
 
         Rectangle {
             visible: lastError.length > 0; Layout.fillWidth: true; height: errorLabel.height + 16
-            color: "#ff6b6b" + "20"; border.color: "#ff6b6b"; border.width: 1; radius: 8
+            color: ColorLoader.getColor("red") + "20"; border.color: ColorLoader.getColor("red"); border.width: 1; radius: 8
             Label {
-                id: errorLabel; anchors.centerIn: parent; text: "⚠ " + lastError; color: "#ff6b6b"
+                id: errorLabel; anchors.centerIn: parent; text: "⚠ " + lastError; color: ColorLoader.getColor("red")
                 font.pixelSize: 12; font.weight: Font.Medium; wrapMode: Text.WrapAnywhere
                 width: parent.width - 16; horizontalAlignment: Text.AlignHCenter
             }
