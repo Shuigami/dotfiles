@@ -4,6 +4,10 @@ systemctl --user import-environment DISPLAY XAUTHORITY XDG_SESSION_TYPE XDG_CURR
 dbus-update-activation-environment --systemd DISPLAY XAUTHORITY XDG_SESSION_TYPE XDG_CURRENT_DESKTOP
 systemctl --user start bspwm-session.target
 
+# Size of text and interface in every app: 96 is the normal size, lower is smaller.
+# 80 keeps letters on whole pixels in Chromium apps; 84 and 88 space them badly.
+echo "Xft.dpi: 80" | xrdb -nocpp -merge -
+
 pgrep -x sxhkd >/dev/null || sxhkd &
 
 # ~/.config/bspwm/cider_autorule.sh &

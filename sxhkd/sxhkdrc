@@ -37,7 +37,7 @@ XF86Calculator
 
 # terminal emulator
 super + Return
-	alacritty -o font.size=8
+	alacritty
 
 # program launcher
 super + alt + d

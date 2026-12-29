@@ -3,7 +3,7 @@ blinking = "Off"
 shape = "Underline"
 
 [font]
-size = 14
+size = 9.65
 
 [font.normal]
 family = 'FiraCode Nerd Font'
