@@ -29,7 +29,10 @@ Rectangle {
             font.pixelSize: 16
             font.family: "Rubik"
             font.weight: Font.Medium
-            color: connected ? ColorLoader.getColor("accent") : ColorLoader.alpha("fg", off ? 0.4 : 1)
+            color: mouseArea.containsMouse ? ColorLoader.getColor("accent") : connected ? ColorLoader.getColor("accent") : ColorLoader.alpha("fg", off ? 0.4 : 1)
+            scale: mouseArea.containsMouse ? 1.25 : 1
+            Behavior on scale { Bounce {} }
+            Behavior on color { Fade {} }
             Layout.alignment: Qt.AlignVCenter
             Layout.topMargin: 4
         }

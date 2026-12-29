@@ -16,6 +16,7 @@ FloatingWindow {
 
     onVisibleChanged: {
         if (visible) {
+            rightPart.resetPointer();
             rightPart.refresh();
             leftPart.focusSearch();
         } else {

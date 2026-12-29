@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import Quickshell.Io
 import QtQuick.Controls
 
@@ -24,7 +25,10 @@ Rectangle {
             font.pixelSize: 12
             font.family: "Rubik"
             font.weight: Font.Medium
-            color: mute ? ColorLoader.alpha("fg", 0.4) : ColorLoader.getColor("fg")
+            color: mouseArea.containsMouse ? ColorLoader.getColor("accent") : mute ? ColorLoader.alpha("fg", 0.4) : ColorLoader.getColor("fg")
+            scale: mouseArea.containsMouse ? 1.25 : 1
+            Behavior on scale { Bounce {} }
+            Behavior on color { Fade {} }
             Layout.alignment: Qt.AlignVCenter
             Layout.topMargin: 4
         }
@@ -38,6 +42,9 @@ Rectangle {
 
         onEntered: soundWindow.visible = true
         onExited: soundWindow.visible = false
+        cursorShape: Qt.PointingHandCursor
+        onClicked: Panels.toggle("quick-settings")
+        onWheel: wheel => Quickshell.execDetached(["pactl", "set-sink-volume", "@DEFAULT_SINK@", wheel.angleDelta.y > 0 ? "+5%" : "-5%"])
     }
 
     Window {

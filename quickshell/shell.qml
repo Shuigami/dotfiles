@@ -8,6 +8,8 @@ import "bar"
 import "dmenu"
 import "theme-switcher"
 import "powermenu"
+import "quick-settings"
+import "calendar"
 import "utils"
 
 ShellRoot {
@@ -15,6 +17,8 @@ ShellRoot {
     Dmenu {}
     Powermenu {}
     Switcher {}
+    QuickSettings {}
+    Calendar {}
 
     // quickshell ipc call panels toggle dmenu
     IpcHandler {

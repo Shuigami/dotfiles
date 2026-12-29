@@ -24,7 +24,10 @@ Rectangle {
             font.pixelSize: 16
             font.family: "Rubik"
             font.weight: Font.Medium
-            color: mute ? ColorLoader.alpha("fg", 0.4) : ColorLoader.getColor("fg")
+            color: mouseArea.containsMouse ? ColorLoader.getColor("accent") : mute ? ColorLoader.alpha("fg", 0.4) : ColorLoader.getColor("fg")
+            scale: mouseArea.containsMouse ? 1.25 : 1
+            Behavior on scale { Bounce {} }
+            Behavior on color { Fade {} }
             Layout.alignment: Qt.AlignVCenter
             Layout.topMargin: 4
         }
@@ -38,6 +41,8 @@ Rectangle {
 
         onEntered: lightWindow.visible = true
         onExited: lightWindow.visible = false
+        cursorShape: Qt.PointingHandCursor
+        onClicked: Panels.toggle("quick-settings")
     }
 
     Window {

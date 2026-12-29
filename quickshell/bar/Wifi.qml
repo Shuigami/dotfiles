@@ -15,7 +15,8 @@ Rectangle {
     property string wifiName: ""
     property string wifiIconSrc: ""
     property int iconSize: 20
-    property color wifiColor: ColorLoader.getColor("fg")
+    property color wifiColor: mouseArea.containsMouse ? ColorLoader.getColor("accent") : ColorLoader.getColor("fg")
+    Behavior on wifiColor { Fade {} }
 
     RowLayout {
         id: wifiLayout
@@ -30,6 +31,8 @@ Rectangle {
             Layout.preferredHeight: iconSize
             width: iconSize
             height: iconSize
+            scale: mouseArea.containsMouse ? 1.25 : 1
+            Behavior on scale { Bounce {} }
 
             Image {
                 id: wifiIconImg
@@ -60,6 +63,8 @@ Rectangle {
 
         onEntered: wifiWindow.visible = true
         onExited: wifiWindow.visible = false
+        cursorShape: Qt.PointingHandCursor
+        onClicked: Panels.toggle("quick-settings")
     }
 
     Window {

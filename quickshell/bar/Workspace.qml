@@ -11,8 +11,12 @@ Item {
     property bool occupied: false
     property bool isMusic: false
 
+    // Hovering grows the pill inside its slot without moving the neighbours
+    property real baseWidth: active ? 28 : 8
+    Behavior on baseWidth { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+
     implicitHeight: parent ? parent.height : 0
-    implicitWidth: isMusic ? 30 : pill.width + 14
+    implicitWidth: isMusic ? 30 : baseWidth + 14
 
     Rectangle {
         id: pill
@@ -20,14 +24,15 @@ Item {
         anchors.centerIn: parent
         anchors.verticalCenterOffset: 2
 
-        width: workspace.active ? 28 : 8
-        height: 8
-        radius: 4
+        width: workspace.active ? (mouseArea.containsMouse ? 34 : 28) : mouseArea.containsMouse ? 14 : 8
+        height: mouseArea.containsMouse ? 10 : 8
+        radius: height / 2
         color: workspace.active ? ColorLoader.getColor("accent")
              : workspace.occupied ? ColorLoader.alpha("fg", 0.85)
-             : ColorLoader.alpha("fg", mouseArea.containsMouse ? 0.5 : 0.22)
+             : ColorLoader.alpha("fg", mouseArea.containsMouse ? 0.6 : 0.22)
 
-        Behavior on width { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+        Behavior on width { Bounce {} }
+        Behavior on height { Bounce {} }
         Behavior on color { ColorAnimation { duration: 220 } }
     }
 
@@ -38,6 +43,9 @@ Item {
         text: "\uf025"
         color: workspace.active ? ColorLoader.getColor("accent") : ColorLoader.alpha("fg", workspace.occupied ? 0.85 : 0.4)
         font.pixelSize: 14
+        scale: mouseArea.containsMouse ? 1.25 : 1
+        Behavior on scale { Bounce {} }
+        Behavior on color { Fade {} }
     }
 
     Process {

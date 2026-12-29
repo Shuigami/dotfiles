@@ -1,4 +1,5 @@
 import Quickshell
+import Quickshell.Io
 import Quickshell.Widgets
 import QtQuick.Layouts
 import QtQuick
@@ -18,8 +19,26 @@ FloatingWindow {
     property var themes: ThemeLoader.getThemes()
 
     onVisibleChanged: {
+        typed = "";
         if (visible) themeList.positionToCurrentTheme();
         else Panels.close("theme-switcher");
+    }
+
+    // Typing a name jumps to the first theme that matches
+    property string typed: ""
+
+    function jumpTo(text) {
+        typed = text;
+        typedTimer.restart();
+        var name = t => t.name.replace(/[-_]/g, " ");
+        var found = themes.find(t => name(t).startsWith(text)) ?? themes.find(t => name(t).includes(text));
+        if (found) ThemeLoader.setTheme(found.name);
+    }
+
+    Timer {
+        id: typedTimer
+        interval: 1500
+        onTriggered: themeSwitcherWindow.typed = ""
     }
 
     Connections {
@@ -36,6 +55,22 @@ FloatingWindow {
         color: bgColor
         border.color: ColorLoader.getColor("accent")
         border.width: 2
+
+        focus: true
+        Keys.onPressed: event => {
+            if (/^[a-z0-9 ]$/i.test(event.text)) themeSwitcherWindow.jumpTo(themeSwitcherWindow.typed + event.text.toLowerCase());
+        }
+
+        Text {
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: 4
+            z: 20
+            visible: themeSwitcherWindow.typed !== ""
+            text: themeSwitcherWindow.typed
+            color: ColorLoader.getColor("accent")
+            font.pixelSize: 13
+            font.family: "Rubik"
+        }
 
         ListView {
             id: themeList
@@ -133,7 +168,7 @@ FloatingWindow {
                     }
                     radius: 8
                     color: ColorLoader.getColor("desactive")
-                    opacity: isSelected ? 1 : 0.6
+                    opacity: isSelected || itemArea.containsMouse ? 1 : 0.6
                     border.color: isSelected ? ColorLoader.getColor("accent") : "transparent"
                     border.width: 3
 
@@ -144,6 +179,8 @@ FloatingWindow {
                         source: ThemeLoader.wallpaper(modelData.name)
                         sourceSize.height: 300
                         fillMode: Image.PreserveAspectCrop
+                        scale: itemArea.containsMouse ? 1.1 : 1
+                        Behavior on scale { NumberAnimation { duration: 350; easing.type: Easing.OutCubic } }
                         asynchronous: true
                     }
                 }
@@ -154,11 +191,12 @@ FloatingWindow {
                         left: parent.left
                         right: parent.right
                         bottom: parent.bottom
-                        bottomMargin: 12
+                        bottomMargin: 30
                     }
-                    height: 26
+                    height: 24
                     text: modelData.name.replace(/[-_]/g, " ")
-                    color: isSelected ? ColorLoader.getColor("accent") : ColorLoader.getColor("fg")
+                    color: isSelected || itemArea.containsMouse ? ColorLoader.getColor("accent") : ColorLoader.getColor("fg")
+                    Behavior on color { Fade {} }
                     font.pixelSize: 15
                     font.family: "Rubik"
                     font.weight: Font.Medium
@@ -167,8 +205,38 @@ FloatingWindow {
                     horizontalAlignment: Text.AlignHCenter
                 }
 
+                FileView {
+                    id: palette
+                    path: modelData.path + "/colors.txt"
+                    readonly property var colors: ["bg", "fg", "accent", "desactive", "red"].map(key =>
+                        (text().match(new RegExp("^" + key + ": *(#[0-9a-fA-F]{6})", "m")) ?? [])[1] ?? "transparent")
+                }
+
+                Row {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.bottom: parent.bottom
+                    anchors.bottomMargin: 12
+                    spacing: itemArea.containsMouse ? 11 : 6
+                    Behavior on spacing { Bounce {} }
+
+                    Repeater {
+                        model: palette.colors
+                        Rectangle {
+                            required property color modelData
+                            width: 12
+                            height: 12
+                            radius: 6
+                            color: modelData
+                            border.color: ColorLoader.alpha("fg", 0.4)
+                            border.width: 1
+                        }
+                    }
+                }
+
                 MouseArea {
+                    id: itemArea
                     anchors.fill: parent
+                    hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: ThemeLoader.setTheme(modelData.name)
                 }

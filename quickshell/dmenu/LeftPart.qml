@@ -77,7 +77,7 @@ Item {
                 width: parent.width
                 height: 48
 
-                placeholderText: "Search..."
+                placeholderText: "Search, calculate..."
                 placeholderTextColor: ColorLoader.alpha("fg", 0.6)
                 font.pixelSize: 16
                 font.family: "Rubik"

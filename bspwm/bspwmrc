@@ -66,5 +66,7 @@ bspc rule -a "*:*:dmenu" state=floating border=off sticky=on center=true
 bspc rule -a "*:*:powermenu" state=floating border=off sticky=on center=true
 bspc rule -a "*:*:theme-switcher" state=floating border=off sticky=on rectangle=1000x300+460+1080
 bspc rule -a "*:*:bluetooth" state=floating border=off sticky=on rectangle=300x400+1610+40
+bspc rule -a "*:*:quick-settings" state=floating border=off sticky=on rectangle=380x412+1480+58
+bspc rule -a "*:*:calendar" state=floating border=off sticky=on rectangle=320x350+800+58
 
 bspc desktop 1 -f
