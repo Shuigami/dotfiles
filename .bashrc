@@ -67,13 +67,13 @@ re()
     else
         orientation=left
     fi
-    source ~/.env_remouse/bin/activate
-    remouse --mode fill --password aodLKYhCyz --orientation $orientation
+# source ~/.env_remouse/bin/activate  # commented out by conda initialize
+    remouse --mode fill --orientation $orientation
 }
 rer()
 {
-    source ~/.env_remouse/bin/activate
-    remouse --region --mode fill --password aodLKYhCyz
+# source ~/.env_remouse/bin/activate  # commented out by conda initialize
+    remouse --region --mode fill
 }
 red()
 {
@@ -85,8 +85,8 @@ red()
         exit
     fi
     echo $ip
-    source ~/.env_remouse/bin/activate
-    remouse --key .ssh/remarkable --password aodLKYhCyz --address $ip
+# source ~/.env_remouse/bin/activate  # commented out by conda initialize
+    remouse --key .ssh/remarkable --address $ip
 }
 
 kr()
@@ -154,4 +154,20 @@ export PATH=$HOME/.local/bin:$PATH
 alias zed="WAYLAND_DISPLAY='' zed"
 
 eval "$(thefuck --alias)"
+
+
+# >>> conda initialize >>>
+# !! Contents within this block are managed by 'conda init' !!
+__conda_setup="$('/home/shui/anaconda3/bin/conda' 'shell.bash' 'hook' 2> /dev/null)"
+if [ $? -eq 0 ]; then
+    eval "$__conda_setup"
+else
+    if [ -f "/home/shui/anaconda3/etc/profile.d/conda.sh" ]; then
+        . "/home/shui/anaconda3/etc/profile.d/conda.sh"
+    else
+        export PATH="/home/shui/anaconda3/bin:$PATH"
+    fi
+fi
+unset __conda_setup
+# <<< conda initialize <<<
 
